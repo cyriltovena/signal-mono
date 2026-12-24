@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Mono · Font showcase</title>
+<style>
+@font-face{font-family:Signal;src:url(SignalMonoCharts.ttf) format("truetype")}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--muted:#a9afbf;--edge:#333640;--accent:#ff8955;--paper:#17191f;--mono:ui-monospace,Menlo,monospace}
+body{margin:0;background:#101115;color:#eef0f4;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1280px;padding:24px 4% 18px;margin:auto}
+header,footer,.row,.top,.marks,.brand,nav,.legend{display:flex;align-items:center;justify-content:space-between;gap:14px}
+h1{font:600 clamp(28px,4vw,48px)/1.2 var(--mono);letter-spacing:-.07em;margin:0}
+i{font-style:normal;color:var(--accent)}
+.brand{gap:20px}
+.marks{gap:23px}
+.mark{font:36px/1.25 Signal;color:var(--accent);display:block;text-align:center}
+.marks div{text-align:center;font-size:12px;color:var(--muted)}
+small,footer,.hint,.legend{font-size:14px;color:var(--muted)}
+footer{margin-top:16px;flex-wrap:wrap}
+nav{justify-content:flex-start;gap:4px;margin:17px 0 20px;overflow-x:auto;border-bottom:1px solid var(--edge)}
+button{cursor:pointer;background:none;color:var(--muted);font:inherit;border:0;text-align:left}
+button:hover{background:#242730;color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #ffa97b;outline-offset:-2px}
+nav button{padding:13px 20px;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{color:white;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile,.panel,.editor{border:1px solid var(--edge);background:var(--paper);border-radius:7px;min-width:0}
+.tile{padding:12px 18px;display:grid;grid-template-columns:38% 62%;align-items:center;min-height:91px;color:#f1f1f4}
+.tile[aria-pressed=true]{border-color:#fa8b59;background:#201c1c}
+.tile small{display:block;font-size:13px;margin-top:3px}
+.plot{font:normal min(2.4vw,30px)/1.25 Signal;letter-spacing:0;white-space:pre;font-kerning:none;color:var(--accent)}
+.line{font-feature-settings:'ss01' 1}
+.spark{font-feature-settings:'ss02' 1}
+.editor{margin-top:14px;padding:13px 19px 15px}
+.top{margin-bottom:9px}
+.top button{font-size:14px;padding:2px 6px}
+input,textarea{font:16px/1.6 var(--mono);background:#101115;border:1px solid #454853;border-radius:4px;padding:10px 14px;width:100%;color:#e4e6ed;caret-color:var(--accent)}
+textarea{resize:vertical;display:block}
+.hint{margin-top:8px;min-height:21px}
+.panel{padding:22px 26px}
+.code{font:clamp(14px,1.56vw,20px)/1.85 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.row{border-bottom:1px solid var(--edge);padding:14px 0}
+.row:last-child{border-bottom:0}
+h2{font-size:19px;font-weight:550;margin:0}
+.status{min-width:10ch}
+.alert{display:grid;grid-template-columns:16% 26% 14% 1fr;align-items:center;gap:10px}
+.alert .plot{font-size:min(3.2vw,40px)}
+.timeline{display:grid;grid-template-columns:15% 1fr 10%;gap:15px;align-items:center;margin-top:15px;font-family:var(--mono)}
+.track{container-type:inline-size;position:relative;background:#111318}
+.track .plot{display:block;font-size:4.166666cqw;line-height:1.04}
+.profile-head,.profile-tools,.profile-path,.details{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.profile-head{justify-content:space-between}
+.profile-tools{gap:6px}
+.profile-tools button{border:1px solid #474b58;border-radius:4px;padding:5px 12px;font-size:14px;color:#e3e7ed}
+.profile-tools button[aria-pressed=true]{background:#352620;border-color:#a56543;color:#ffab7b}
+.profile-path{font:14px var(--mono);margin:18px 0 12px;color:var(--muted)}
+.profile-path button{color:var(--accent);padding:0}
+.profile-path b{color:#eef0f4}
+.stack{position:relative;height:35px}
+.frame{position:absolute;height:100%;padding:0 3px;border:1px solid var(--paper);border-radius:3px;
+  color:#201214;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;
+  font:600 clamp(11px,1.15vw,15px) var(--mono);container-type:inline-size}
+.frame:hover,.frame:focus-visible{filter:brightness(1.13);outline:2px solid white;outline-offset:-2px;color:#201214}
+.frame span{font-weight:400}
+@container(max-width:118px){.frame span{display:none}}
+.details{margin:12px 0;font:14px var(--mono);color:var(--muted)}
+.details strong{color:#eef0f4}
+.costs{border-top:1px solid var(--edge);padding-top:12px}
+.cost{width:100%;display:grid;grid-template-columns:30% 16% 16% 38%;align-items:center;font:14px/2 var(--mono);padding:0;color:#e3e7ed}
+.cost small{font:13px system-ui}
+.cost .track{height:12px;overflow:hidden;border-radius:2px}
+.cost .plot{font-size:4.166666cqw;line-height:12px}
+.inline{display:flex;align-items:center;gap:14px;font:14px var(--mono)}
+.inline .plot{font-size:23px}
+.query{display:block;padding:12px 0;width:100%;border-bottom:1px solid var(--edge);color:var(--muted)}
+.query[aria-pressed=true]{color:var(--accent)}
+@media(max-width:980px){
+ .grid{grid-template-columns:1fr}.tile{min-height:74px}.plot{font-size:min(4.5vw,36px)}.marks{gap:10px}
+ header{align-items:flex-start;flex-wrap:wrap}.marks{width:100%;max-width:480px}
+ nav button{padding:11px 12px}.panel{padding:15px}.alert{grid-template-columns:1fr 1.4fr}.alert .plot{font-size:4vw}
+ .timeline{grid-template-columns:85px 1fr 50px;font-size:12px;gap:4px}
+}
+@media(max-width:540px){.tile{padding:10px;grid-template-columns:42% 58%;font-size:13px}.tile small,small{font-size:11px}.marks div{font-size:10px}.mark{font-size:29px}.row{flex-wrap:wrap}.inline{flex-wrap:wrap}.timeline{margin-top:8px}.frame{font-size:10px}.cost{font-size:12px}.cost small{font-size:11px}.stack{height:31px}}
+</style>
+<main>
+<header>
+<div><h1>Signal Mono<i>.</i></h1><small>Blood &nbsp; / &nbsp; TrueType &nbsp; / &nbsp; Sample data</small></div>
+<div class="marks" id="marks"></div>
+</header>
+<nav aria-label="Showcase"></nav>
+<section id="view"></section>
+<footer><span id="status">Font check</span><div class="inline">checkout.p95 <span id="metric" class="plot spark"></span> <b id="last">84 ms</b></div></footer>
+</main>
+<script src="signal.js"></script>
+<script>
+const S=Signal,view=document.querySelector('#view')
+function el(parent,tag,cls='',text=''){
+  const node=document.createElement(tag)
+  node.className=cls
+  node.textContent=text
+  parent.append(node)
+  return node
+}
+function button(parent,cls,text,click){
+  const node=el(parent,'button',cls,text)
+  node.onclick=click
+  return node
+}
+function select(items,index){items.forEach((v,i)=>v.setAttribute('aria-pressed',String(i===index)))}
+function code(node,source,language){
+  node.replaceChildren()
+  for(const [text,color] of S.highlight(source,language))el(node,'span','',text).style.color='#'+S.palette[color]
+}
+function editor(label,value,initial,change,rows=1){
+  const box=el(view,'div','editor'),top=el(box,'div','top')
+  const title=el(top,'label','',label)
+  title.htmlFor='edit'
+  const input=el(box,rows>1?'textarea':'input')
+  input.id='edit'
+  input.value=value
+  if(rows>1)input.rows=rows
+  input.spellcheck=false
+  const hint=el(box,'div','hint')
+  hint.setAttribute('aria-live','polite')
+  input.oninput=()=>{
+    try{hint.textContent=change(input.value);hint.style.color='';input.removeAttribute('aria-invalid')}
+    catch(e){hint.textContent=e.message+' Preview paused.';hint.style.color='#ff9975';input.setAttribute('aria-invalid','true')}
+  }
+  button(top,'','Reset example',()=>{input.value=initial;input.oninput()})
+  input.oninput()
+}
+S.products.forEach((p,i)=>{
+  const mark=el(document.querySelector('#marks'),'div')
+  mark.title='U+'+(0xe114+i).toString(16).toUpperCase()
+  el(mark,'span','mark',S.icon(i))
+  el(mark,'span','',p)
+})
+const metric=document.querySelector('#metric')
+const drafts=S.charts.map(v=>v[3])
+let active=1,selected=0,logs=S.logs.join('\n'),queries={...S.queries}
+function plot(node,mode,value){
+  const cells=S.chart(mode,value)
+  // The font connects adjacent signed digits. Other styles use precomposed cells.
+  node.textContent=['line','bars','spark'].includes(mode)?value.replace(/\s/g,''):cells.map(c=>c[0]).join('')
+  node.setAttribute('aria-label',value)
+}
+function charts(){
+  const grid=el(view,'div','grid')
+  const tiles=[],plots=[],labels=[]
+  S.charts.forEach(([mode,title,subtitle],i)=>{
+    const card=button(grid,'tile','',()=>{active=i;show(0)})
+    const label=el(card,'div','',title)
+    labels.push(el(label,'small','',mode==='gauge'?drafts[i]+'%':subtitle))
+    const result=el(card,'div','plot '+mode)
+    plot(result,mode,drafts[i])
+    tiles.push(card);plots.push(result)
+  })
+  select(tiles,active)
+  const [mode,title,,initial]=S.charts[active]
+  editor('Edit '+title.toLowerCase(),drafts[active],initial,value=>{
+    plot(plots[active],mode,value)
+    drafts[active]=value
+    if(mode==='gauge')labels[active].textContent=value.trim()+'%'
+    if(mode==='line'){
+      plot(metric,'spark',value)
+      const last=value.trim().split(/\s+/).at(-1)
+      document.querySelector('#last').textContent=last==='x'?'n/a':(84+Number(last.replace('−','-')))+' ms'
+    }
+    return (S.hints[mode]||'Use −9 to 9, or x for a gap.')+' Select another chart to edit it.'
+  })
+}
+function logView(){
+  const panel=el(view,'div','panel')
+  el(panel,'h2','','Checkout logs')
+  const text=el(panel,'div','code')
+  editor('Log lines',logs,S.logs.join('\n'),v=>{
+    logs=v;code(text,v)
+    return 'Try status=503, duration=350ms or a 32-digit hexadecimal trace ID.'
+  },4)
+}
+function queryView(){
+  const panel=el(view,'div','panel'),buttons=[],outputs=[]
+  const langs=Object.keys(queries)
+  langs.forEach((lang,i)=>{
+    const b=button(panel,'query',lang,()=>{selected=i;show(2)})
+    const output=el(b,'div','code')
+    code(output,queries[lang],lang)
+    buttons.push(b);outputs.push(output)
+  })
+  select(buttons,selected)
+  const lang=langs[selected]
+  editor('Edit '+lang,queries[lang],S.queries[lang],v=>{
+    queries[lang]=v;code(outputs[selected],v,lang)
+    return 'Select a query above. Colors identify common tokens. No query runs.'
+  },2)
+}
+function traceView(){
+  const panel=el(view,'div','panel')
+  el(panel,'h2','','Checkout waterfall')
+  el(panel,'small','','Each bar starts at the offset of its span. The full width represents 480 ms.')
+  for(const [i,[name,at,n]] of S.trace.entries()){
+    const bar=S.span(at,n,480,40,i)
+    const row=el(panel,'div','timeline')
+    el(row,'div','',name)
+    const track=el(row,'div','track')
+    el(track,'span','plot',' '.repeat(bar.x)+bar.cells[0][0])
+    track.title=name+' · '+at+'–'+(at+n)+' ms'
+    el(row,'div','',n+' ms')
+  }
+}
+let profileFocus=S.rootFrame, flipped=false
+function profileView(){
+  const focus=profileFocus
+  const {rows,hot,path}=S.flame(focus,flipped)
+  const panel=el(view,'div','panel')
+  const head=el(panel,'div','profile-head')
+  const heading=el(head,'div')
+  el(heading,'h2','','CPU flame graph')
+  el(heading,'small','',focus.total+' of '+S.rootFrame.total+' samples · Select a function to zoom in.')
+  const tools=el(head,'div','profile-tools')
+  function zoom(frame){
+    profileFocus=frame
+    show(4)
+    view.querySelector('.profile-root').focus({preventScroll:true})
+  }
+  for(const [i,text] of ['Root at top','Root at bottom'].entries()){
+    const control=button(tools,'',text,()=>{
+      flipped=Boolean(i)
+      show(4)
+      view.querySelector('.profile-tools [aria-pressed=true]').focus({preventScroll:true})
+    })
+    control.setAttribute('aria-pressed',String(flipped===Boolean(i)))
+  }
+  if(focus.parent || flipped) button(tools,'','Reset',()=>{
+    flipped=false
+    zoom(S.rootFrame)
+  })
+  const trail=el(panel,'div','profile-path')
+  el(trail,'span','','Call path')
+  path.forEach((f,i)=>{
+    if(i) el(trail,'span','','/')
+    if(f===focus) el(trail,'b','',f.name)
+    else button(trail,'',f.name,()=>zoom(f))
+  })
+  const grid=el(panel,'div','profile')
+  const details=el(panel,'div','details')
+  function inspect(f){
+    details.replaceChildren()
+    el(details,'strong','',f.name)
+    el(details,'span','','Total '+f.total+' · Self '+f.self+' · '+Math.round(100*f.total/focus.total)+'% of view')
+  }
+  inspect(focus)
+  for(const row of rows){
+    const stack=el(grid,'div','stack')
+    for(const f of row){
+      const frame=button(stack,'frame',f.name,()=>zoom(f))
+      if(f===focus) frame.classList.add('profile-root')
+      el(frame,'span','',' '+f.total)
+      frame.style.left=(f.at-focus.at)*100/focus.total+'%'
+      frame.style.width=f.total*100/focus.total+'%'
+      frame.style.backgroundColor='#'+f.color
+      frame.setAttribute('aria-label',f.name+', '+f.total+' total samples, '+f.self+' self samples')
+      frame.onmouseenter=frame.onfocus=()=>inspect(f)
+      frame.onmouseleave=frame.onblur=()=>inspect(focus)
+    }
+  }
+  const costs=el(panel,'div','costs')
+  const header=el(costs,'div','cost')
+  for(const title of ['Function','Self','Total','Self / view']) el(header,'small','',title)
+  for(const f of hot){
+    const row=button(costs,'cost','',()=>zoom(f))
+    el(row,'span','',f.name).style.color='#'+f.color
+    el(row,'span','',f.self)
+    el(row,'span','',f.total)
+    const bar=S.span(0,f.self,focus.total,40,3)
+    const track=el(row,'div','track')
+    el(track,'span','plot',bar.cells[0][0]).setAttribute('aria-hidden','true')
+  }
+  el(panel,'small','','Total includes child calls. Self excludes them.')
+}
+function alertView(){
+  const panel=el(view,'div','panel')
+  el(panel,'h2','','Checkout alerts')
+  for(const [state,name,value,series] of S.alerts){
+    const row=el(panel,'div','row alert')
+    code(el(row,'div','code status'),state)
+    el(row,'div','',name)
+    el(row,'div','code',value)
+    plot(el(row,'div','plot spark'),'spark',series)
+  }
+  const output=el(panel,'div','code')
+  const example='FIRING checkout duration=840ms'
+  editor('Alert message',example,example,v=>{
+    code(output,v);return 'Try FIRING, PENDING, RESOLVED or NORMAL.'
+  })
+}
+const pages=[charts,logView,queryView,traceView,profileView,alertView]
+function show(i){view.replaceChildren();select(nav,i);pages[i]()}
+const nav=S.pages.map((v,i)=>button(document.querySelector('nav'),'',v,()=>show(i)))
+plot(metric,'spark',drafts[1])
+show(location.hash==='#profiles'?4:0)
+const state=document.querySelector('#status')
+document.fonts.load('36px Signal').then(f=>{
+  if(!f.length)throw Error()
+  state.textContent='Signal Mono Charts · Font loaded'
+}).catch(()=>{state.textContent='Font unavailable. Run blood run first.'})
+</script>
+</html>

@@ -1,0 +1,5 @@
+Package {
+    name: "signal_mono"
+    version: "0.1.0"
+    entry: "signal_mono.main"
+}

@@ -1,0 +1,98 @@
+namespace signal_mono
+
+// 19 signed levels, ordered by start and then end. The next cell starts
+// at the same height as this cell ends. An isolated sample holds its level.
+priv const LINE: i32 = 31
+priv const PAIRS: i32 = 19 * 19
+priv const SPARK: i32 = LINE + PAIRS
+priv const FILL: i32 = SPARK + PAIRS
+
+// Quadratic ends meet the cell edge horizontally, with the same thickness
+// on both sides. The straight middle keeps steep changes easy to read.
+priv fn segment(a: i32, b: i32, area: bool) -> Vec<i32> {
+    let y = 300 + 50 * a
+    let z = 300 + 50 * b
+    let rise = (z - y) / 9
+    let extra = (b - a) * (b - a) / 18
+    let edge = if area { 0 } else { 31 }
+    let mid = if area { 0 } else { edge + extra }
+    let path = [0, y + edge, 60, y + edge, 120, y + rise + mid,
+                480, z - rise + mid, 540, z + edge, 600, z + edge]
+    if area {
+        for v in [600i32, -184, 0, -184] { path.push(v) }
+    } else {
+        for v in [600i32, z - edge, 540, z - edge, 480, z - rise - mid,
+                  120, y + rise - mid, 60, y - edge, 0, y - edge] { path.push(v) }
+    }
+    path
+}
+
+// A single substitution maps each start level to a segment with the
+// chosen end. Index 19 is the fallback before a gap or the end of a run.
+priv fn destinations(next: i32) -> std.bytes.Bytes {
+    let b = table([1, 0, 1, 8, 2, 44, 19])
+    for i in 0i32..19 {
+        let end = if next == 19 { i } else { next }
+        words(mut b, [LINE + 19 * i + end])
+    }
+    words(mut b, [2, 1, 4, 22, 0])
+    b
+}
+
+priv fn connect() -> std.bytes.Bytes {
+    // Chaining context format 3. Match a bar followed by a specific bar.
+    // Only the current glyph changes, so the next lookup still sees a bar.
+    let b = table([6, 0, 19])
+    for i in 0i32..19 { words(mut b, [44 + i * 34]) }
+    for i in 0i32..19 {
+        words(mut b, [
+            3, 0, 1, 18, 1, 28, 1, 0, 4 + i,
+            2, 1, 4, 22, 0,
+            1, 1, 4 + i,
+        ])
+    }
+    b
+}
+
+priv fn substitutions() -> std.bytes.Bytes {
+    let b = table([1, 0, 10, 34, 78, 1])
+    b.push_str("DFLT")
+    words(mut b, [8, 4, 0, 0, 65535, 3, 0, 1, 2, 3])
+    b.push_str("rlig")
+    b.push_u16_be(20)
+    b.push_str("ss01")
+    b.push_u16_be(26)
+    b.push_str("ss02")
+    words(mut b, [
+        34, 0, 1, 0, 0, 2, 1, 2, 0, 3, 1, 2, 3,
+    ])
+    // Lookup 0 consumes signs, 1 connects neighbors, 2 closes runs, and
+    // 3 switches to the filled sparkline. 4..22 are called only by 1.
+    assert b.len() == 78
+    let lookups: Vec<std.bytes.Bytes> = []
+    lookups.push(signs())
+    lookups.push(connect())
+    lookups.push(destinations(19))
+    lookups.push(table([1, 0, 1, 8, 1, 6, PAIRS, 2, 1, LINE, SPARK - 1, 0]))
+    for i in 0i32..19 { lookups.push(destinations(i)) }
+    let off = 2 + 2 * lookups.len()
+    b.push_u16_be(lookups.len().to_u16())
+    for item in lookups {
+        b.push_u16_be(off.to_u16())
+        off += item.len()
+    }
+    for item in lookups { b.push_bytes(item) }
+    b
+}
+
+test "extreme segments meet and do not leave the em" {
+    for a in 0i32..19 {
+        for b in 0i32..19 {
+            let path = segment(a - 9, b - 9, false)
+            assert path[1] + path[23] == 2 * (50 * a - 150)
+            assert path[11] + path[13] == 2 * (50 * b - 150)
+            assert path[1] == path[3] && path[9] == path[11]
+            assert path[23] >= -200 && path[11] <= 800
+        }
+    }
+}

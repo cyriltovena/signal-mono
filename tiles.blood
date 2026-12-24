@@ -1,0 +1,69 @@
+namespace signal_mono
+
+// U+E500..E874. Every terminal cell has both an outline and a palette index.
+priv const EXTRA: i32 = FILL + PAIRS
+priv const TILES: i32 = 60 + 825
+priv const GLYPHS: i32 = EXTRA + TILES
+
+priv fn rect(x: i32, y: i32, w: i32, h: i32) -> Vec<i32> {
+    [x, y, x, y + h, x + w, y + h, x + w, y]
+}
+
+priv fn dot(y: i32) -> Vec<i32> {
+    [236, y, 255, y+45, 300, y+64, 345, y+45, 364, y,
+     345, y-45, 300, y-64, 255, y-45]
+}
+
+// A single contour keeps the wick and body visible in monochrome terminals.
+// Pad the body on both sides to keep flat candles visible.
+priv fn candle(lo: i32, hi: i32, start: i32, finish: i32) -> Vec<i32> {
+    let bottom = 100 * lo - 140
+    let top = 100 * hi - 60
+    let low = if start < finish { start } else { finish }
+    let high = if start > finish { start } else { finish }
+    let y = 100 * low - 118
+    let z = 100 * high - 82
+    [282, bottom, 282, y, 116, y, 116, z, 282, z, 282, top,
+     318, top, 318, z, 484, z, 484, y, 318, y, 318, bottom]
+}
+
+priv fn tiles(mut glyf: std.bytes.Bytes, mut loca: std.bytes.Bytes,
+              mut metrics: std.bytes.Bytes) -> Vec<i32> {
+    let colors: Vec<i32> = []
+    for i in 0i32..19 {
+        layered(mut glyf, mut loca, mut metrics, dot(50 * i - 150), [], 290, 310)
+        colors.push(if i < 9 { 1 } else if i > 9 { 0 } else { 2 })
+    }
+    for i in 0i32..10 {
+        outline(mut glyf, mut loca, mut metrics, rect(18, 30, 564, 540))
+        colors.push(13 + i)
+    }
+    for i in 0i32..10 {
+        outline(mut glyf, mut loca, mut metrics, rect(15, -130, 570, 20 + i * 95))
+        colors.push(if i == 0 { 3 } else { 5 })
+    }
+    for i in 0i32..9 {
+        let w = if i == 0 { 600 } else { 75 * i }
+        layered(mut glyf, mut loca, mut metrics, rect(0, 86, w, 428), [], 86, 514)
+        colors.push(if i == 0 { 24 } else { 5 })
+    }
+    // Status tiles and shared time/span/profile blocks.
+    for color in [7i32, 9, 8, 3, 5, 1, 10, 0, 7, 9, 8, 11] {
+        outline(mut glyf, mut loca, mut metrics, rect(0, -20, 600, 640))
+        colors.push(color)
+    }
+    // All valid low, high, open, close tuples on nine ordered levels.
+    for lo in 0i32..9 {
+        for hi in lo..9 {
+            for start in lo..=hi {
+                for finish in lo..=hi {
+                    let path = candle(lo, hi, start, finish)
+                    outline(mut glyf, mut loca, mut metrics, path)
+                    colors.push(if finish > start { 7 } else if finish < start { 8 } else { 2 })
+                }
+            }
+        }
+    }
+    assert colors.len() == TILES.to_u64()
+    colors
+}

@@ -1,0 +1,307 @@
+namespace signal_mono
+
+// TrueType stores signed coordinates and unsigned offsets as big-endian words.
+priv fn words(mut out: std.bytes.Bytes, values: [i32]) {
+    for v in values {
+        assert v >= -32768 && v <= 65535
+        out.push_u16_be(((v + 65536) % 65536).to_u16())
+    }
+}
+
+priv fn table(values: [i32]) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.new()
+    words(mut b, values)
+    b
+}
+
+priv fn checksum(data: [u8]) -> u32 {
+    let sum: u64 = 0
+    let at: u64 = 0
+    while at < data.len() {
+        sum += std.bytes.load_u32_be(data, at).to_u64()
+        at += 4
+    }
+    (sum % 4294967296).to_u32()
+}
+
+// Table records are sorted by tag. Checksums include padding, lengths do not.
+priv fn add(mut dir: std.bytes.Bytes, mut body: std.bytes.Bytes, tag: str, move data: std.bytes.Bytes) {
+    let length = data.len()
+    while data.len() % 4 != 0 { data.push_byte(0) }
+    dir.push_str(tag)
+    dir.push_u32_be(checksum(data))
+    dir.push_u32_be((220 + body.len()).to_u32())
+    dir.push_u32_be(length.to_u32())
+    body.push_bytes(data)
+}
+
+priv struct Mark {
+    priv ends: Vec<i32>
+    priv xy: Vec<i32>
+}
+
+priv fn outline(mut glyf: std.bytes.Bytes, mut loca: std.bytes.Bytes, mut metrics: std.bytes.Bytes, xy: [i32]) {
+    contours(mut glyf, mut loca, mut metrics, xy, [xy.len().to_i32() / 2 - 1], [])
+}
+
+// Ghostty crops the CoreText bitmap to the base outline, before it draws
+// the color layers. Two invisible, single-point contours reserve the layer
+// bounds without painting extra ink in a monochrome font renderer.
+priv fn layered(mut glyf: std.bytes.Bytes, mut loca: std.bytes.Bytes, mut metrics: std.bytes.Bytes,
+                move path: Vec<i32>, controls: [i32], bottom: i32, top: i32) {
+    let n = path.len().to_i32() / 2
+    for v in [0i32, bottom, 600, top] { path.push(v) }
+    contours(mut glyf, mut loca, mut metrics, path, [n - 1, n, n + 1], controls)
+}
+
+// TrueType point deltas continue across contour boundaries.
+priv fn contours(mut glyf: std.bytes.Bytes, mut loca: std.bytes.Bytes, mut metrics: std.bytes.Bytes, xy: [i32], ends: [i32], controls: [i32]) {
+    loca.push_u32_be(glyf.len().to_u32())
+    let n = xy.len() / 2
+    if n == 0 {
+        words(mut metrics, [600, 0])
+        return
+    }
+    let left = xy[0]
+    let right = left
+    let bottom = xy[1]
+    let top = bottom
+    for i in 0..n {
+        let x = xy[2 * i]
+        let y = xy[2 * i + 1]
+        if x < left { left = x }
+        if x > right { right = x }
+        if y < bottom { bottom = y }
+        if y > top { top = y }
+    }
+    words(mut metrics, [600, left])
+    assert ends[ends.len() - 1] + 1 == n.to_i32()
+    words(mut glyf, [ends.len().to_i32(), left, bottom, right, top])
+    words(mut glyf, ends)
+    glyf.push_u16_be(0)
+    for i in 0..n {
+        let on_curve: u8 = 1
+        for c in controls {
+            if i.to_i32() == c { on_curve = 0 }
+        }
+        glyf.push_byte(on_curve)
+    }
+    for axis in 0u64..2 {
+        let prev: i32 = 0
+        for i in 0..n {
+            let v = xy[2 * i + axis]
+            words(mut glyf, [v - prev])
+            prev = v
+        }
+    }
+    if glyf.len() % 2 == 1 { glyf.push_byte(0) }
+}
+
+priv fn bar(value: i32) -> Vec<i32> {
+    let end = 300 + 50 * value
+    let bottom = if value < 0 { end } else if value == 0 { 280 } else { 300 }
+    let top = if value > 0 { end } else if value == 0 { 320 } else { 300 }
+    [88, bottom, 88, top, 512, top, 512, bottom]
+}
+
+// Glyph order: .notdef, space, minus, plus, bars -9..9, gap, logo, zero axis.
+priv fn outlines(mut glyf: std.bytes.Bytes, mut loca: std.bytes.Bytes, mut metrics: std.bytes.Bytes) -> Vec<i32> {
+    outline(mut glyf, mut loca, mut metrics, [80, 0, 80, 600, 520, 600, 520, 0])
+    outline(mut glyf, mut loca, mut metrics, [])
+    outline(mut glyf, mut loca, mut metrics, [120, 270, 120, 330, 480, 330, 480, 270])
+    outline(mut glyf, mut loca, mut metrics, [
+        120, 270, 120, 330, 270, 330, 270, 480, 330, 480, 330, 330,
+        480, 330, 480, 270, 330, 270, 330, 120, 270, 120, 270, 270,
+    ])
+    for i in 0i32..19 {
+        layered(mut glyf, mut loca, mut metrics, bar(i - 9), [], 290, 310)
+    }
+    outline(mut glyf, mut loca, mut metrics, [266, 240, 266, 360, 334, 360, 334, 240])
+    outline(mut glyf, mut loca, mut metrics, logo())
+    outline(mut glyf, mut loca, mut metrics, [0, 290, 0, 310, 600, 310, 600, 290])
+    for mark in [loki(), tempo(), mimir(), alloy(), pyroscope()] {
+        contours(mut glyf, mut loca, mut metrics, mark.xy, mark.ends, [])
+    }
+    assert metrics.len() == LINE.to_u64() * 4
+    for i in LINE..EXTRA {
+        let pair = (i - LINE) % PAIRS
+        let path = segment(pair / 19 - 9, pair % 19 - 9, i >= FILL)
+        if i >= FILL {
+            contours(mut glyf, mut loca, mut metrics, path, [7], [1, 4])
+        } else {
+            let bottom = if i >= SPARK { -184 } else { 290 }
+            layered(mut glyf, mut loca, mut metrics, move path, [1, 4, 7, 10], bottom, 310)
+        }
+    }
+    let colors = tiles(mut glyf, mut loca, mut metrics)
+    loca.push_u32_be(glyf.len().to_u32())
+    assert metrics.len() == GLYPHS.to_u64() * 4
+    colors
+}
+
+priv fn cmap() -> std.bytes.Bytes {
+    // Retain the original BMP codes. Ghostty applies icon placement rules
+    // to some of them, so use plane 16 aliases for segments and candles.
+    let starts = [32i32, 43, 45, 48, 120, 0x2212, 0xe100, 0xe115, 0xe200, 0xe500]
+    let ends = [32i32, 43, 45, 57, 120, 0x2212, 0xe114, 0xe119, 0xe4d1, 0xe874]
+    let ids = [1i32, 3, 2, 13, 23, 2, 4, 26, LINE, EXTRA]
+    let b = table([0, 2, 3, 1, 0, 20, 3, 10, 0, 124])
+    // Format 4 for BMP-only clients, including the sentinel segment.
+    words(mut b, [4, 104, 0, 22, 16, 3, 6])
+    words(mut b, ends)
+    words(mut b, [65535, 0])
+    words(mut b, starts)
+    words(mut b, [65535])
+    for i in 0..starts.len() { words(mut b, [(65536 + ids[i] - starts[i]) % 65536]) }
+    words(mut b, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    assert b.len() == 124
+    // Format 12 includes every original range and both new ranges.
+    words(mut b, [12, 0, 0, 160, 0, 0, 0, 12])
+    for i in 0..starts.len() { words(mut b, [0, starts[i], 0, ends[i], 0, ids[i]]) }
+    words(mut b, [16, 0, 16, 2 * PAIRS - 1, 0, LINE,
+                  16, 0x300, 16, 0x638, 0, EXTRA + 60])
+    b
+}
+
+// Required ligatures for sign + digit. A terminal can use U+E100..U+E112
+// directly when its grid reserves separate cells for the sign and digit.
+priv fn signs() -> std.bytes.Bytes {
+    let b = table([
+        4, 0, 1, 8,
+        1, 10, 2, 18, 100,
+        1, 2, 2, 3,
+    ])
+    for sign in [-1i32, 1] {
+        b.push_u16_be(10)
+        for d in 0i32..10 { words(mut b, [22 + 6 * d]) }
+        for d in 0i32..10 { words(mut b, [13 + sign * d, 2, 13 + d]) }
+    }
+    b
+}
+
+priv fn layers(colors: [i32]) -> std.bytes.Bytes {
+    // COLR v0 uses the base outline for the foreground and for monochrome fallback.
+    let bases = 26 + PAIRS * 2 + TILES
+    let tile_start = 45 + PAIRS * 5
+    let b = table([0, bases, 0, 14, 0, 14 + 6 * bases, tile_start + TILES + 19 + 7])
+    for i in 0i32..19 { words(mut b, [4 + i, 2 * i, 2]) }
+    words(mut b, [23, 38, 1, 24, 39, 1])
+    for i in 0i32..5 { words(mut b, [26 + i, 40 + i, 1]) }
+    for i in 0i32..PAIRS { words(mut b, [LINE + i, 45 + i * 2, 2]) }
+    for i in 0i32..PAIRS { words(mut b, [SPARK + i, 45 + PAIRS * 2 + i * 3, 3]) }
+    let offset = tile_start
+    for i in 0i32..TILES {
+        let count = if i < 19 || (i >= 40 && i <= 46) { 2 } else { 1 }
+        words(mut b, [EXTRA + i, offset, count])
+        offset += count
+    }
+    for i in 0i32..19 {
+        let color = if i < 9 { 1 } else if i == 9 { 2 } else { 0 }
+        words(mut b, [25, 23, 4 + i, color])
+    }
+    words(mut b, [23, 3, 24, 4])
+    for i in 0i32..5 { words(mut b, [26 + i, 0]) }
+    for i in 0i32..PAIRS { words(mut b, [25, 23, LINE + i, 5]) }
+    for i in 0i32..PAIRS { words(mut b, [FILL + i, 6, 25, 23, SPARK + i, 0]) }
+    for i in 0i32..TILES {
+        if i < 19 { words(mut b, [25, 23]) }
+        // Paint a full empty track behind the seven partial gauge cells.
+        if i >= 40 && i <= 46 { words(mut b, [EXTRA + 39, 24]) }
+        words(mut b, [EXTRA + i, colors[i.to_u64()]])
+    }
+    b
+}
+
+priv fn palette() -> std.bytes.Bytes {
+    // CPAL channels are blue, green, red, alpha.
+    table([0, 25, 1, 25, 0, 14, 0,
+        0x5589, 0xffff, 0xffba, 0x80ff, 0xcfc6, 0xc4ff,
+        0x695b, 0x55ff, 0x285a, 0xf0ff, 0xe3da, 0x7aff, 0x5589, 0xff42,
+        0x9dda, 0x79ff, 0x8074, 0xffff, 0x70d1, 0xffff, 0xffaa, 0xc3ff,
+        0xff97, 0x60ff, 0x4640, 0x38ff,
+        0x3930, 0x2dff, 0x4535, 0x51ff, 0x5738, 0x74ff, 0x533e, 0x97ff,
+        0x5149, 0xbaff, 0x465b, 0xddff, 0x4179, 0xf6ff, 0x5099, 0xffff,
+        0x65bf, 0xffff, 0x8be4, 0xffff, 0xcfc6, 0xc47a, 0xe3da, 0x7a48])
+}
+
+priv fn names() -> std.bytes.Bytes {
+    let b = table([0, 6, 78])
+    let text = std.bytes.Bytes.new()
+    let id: i32 = 1
+    for name in ["Signal Mono Charts", "Regular", "SignalMonoCharts-Regular-1.1",
+                 "Signal Mono Charts Regular", "Version 1.100", "SignalMonoCharts-Regular"] {
+        words(mut b, [3, 1, 0x409, id, 2 * name.len().to_i32(), text.len().to_i32()])
+        for c in name.chars() { text.push_u16_be(c.to_u16()) }
+        id += 1
+    }
+    b.push_bytes(text)
+    b
+}
+
+priv fn os2() -> std.bytes.Bytes {
+    table([
+        4, 600, 400, 5, 0,
+        650, 600, 0, 75, 650, 600, 0, 350, 50, 300, 0,
+        0, 0, 0, 0, 0,
+        0, 1, 4608, 0, 0, 0, 0, 0x1000,
+        0x4e4f, 0x4e45, 64, 32, 65535,
+        820, -220, 0, 820, 220,
+        0, 0, 0, 0, 500, 700, 0, 32, 2,
+    ])
+}
+
+priv fn font() -> Vec<u8> {
+    let glyf = std.bytes.Bytes.new()
+    let loca = std.bytes.Bytes.new()
+    let metrics = std.bytes.Bytes.new()
+    let colors = outlines(mut glyf, mut loca, mut metrics)
+    let dir = table([1, 0, 13, 128, 3, 80])
+    let body = std.bytes.Bytes.new()
+    add(mut dir, mut body, "COLR", layers(colors))
+    add(mut dir, mut body, "CPAL", palette())
+    add(mut dir, mut body, "GSUB", substitutions())
+    add(mut dir, mut body, "OS/2", os2())
+    add(mut dir, mut body, "cmap", cmap())
+    add(mut dir, mut body, "glyf", move glyf)
+    let adjust = 220 + body.len() + 8
+    add(mut dir, mut body, "head", table([
+        1, 0, 1, 6554, 0, 0, 0x5f0f, 0x3cf5, 3, 1000,
+        0, 0, 0xe500, 0, 0, 0, 0xe500, 0,
+        0, -214, 600, 814, 0, 8, 2, 1, 0,
+    ]))
+    add(mut dir, mut body, "hhea", table([
+        1, 0, 820, -220, 0, 600, 0, 0, 600, 1, 0, 0, 0, 0, 0, 0, 0, GLYPHS,
+    ]))
+    add(mut dir, mut body, "hmtx", move metrics)
+    add(mut dir, mut body, "loca", move loca)
+    add(mut dir, mut body, "maxp", table([
+        1, 0, GLYPHS, 384, 14, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+    ]))
+    add(mut dir, mut body, "name", names())
+    add(mut dir, mut body, "post", table([
+        3, 0, 0, 0, -100, 50, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+    ]))
+    assert dir.len() == 220
+    dir.push_bytes(body)
+    // The head record checksum always uses zero for checkSumAdjustment.
+    let fix = (0xb1b0afbau64 + 4294967296 - checksum(dir).to_u64()) % 4294967296
+    let result = std.bytes.Bytes.into_vec(move dir)
+    std.bytes.store_u32_be(mut result.items, adjust, fix.to_u32())
+    result
+}
+
+pub fn main() needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.write("SignalMonoCharts.ttf", font())?
+}
+
+test "complete font checksum" {
+    assert checksum(font()) == 0xb1b0afba
+}
+
+test "bars grow away from zero" {
+    assert bar(-9)[1] == -150
+    assert bar(-9)[3] == 300
+    assert bar(0)[1] < 300 && bar(0)[3] > 300
+    assert bar(9)[1] == 300
+    assert bar(9)[3] == 750
+}
