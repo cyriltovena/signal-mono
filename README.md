@@ -1,7 +1,9 @@
-![Signal Mono renders the same signed digits as orange and blue bars, a cyan line, and a filled sparkline.](docs/signal-mono.png)
+# [Try the Signal Mono playground ↗](https://signal-mono-nine.vercel.app/#playground)
+
+[![Signal Mono renders the same signed digits as orange and blue bars, a cyan line, and a filled sparkline.](docs/signal-mono.png)](https://signal-mono-nine.vercel.app/)
 
 <p align="center">
-  <a href="SignalMonoCharts.ttf"><strong>Get the font</strong></a> &nbsp; · &nbsp;
+  <a href="https://signal-mono-nine.vercel.app/SignalMonoCharts.ttf"><strong>Get the font</strong></a> &nbsp; · &nbsp;
   <a href="#try-it">Try it</a> &nbsp; · &nbsp;
   <a href="#one-string-three-charts">HTML example</a> &nbsp; · &nbsp;
   <a href="#ghostty">Ghostty</a> &nbsp; · &nbsp;
@@ -14,7 +16,13 @@ The font handles bars, lines, and filled sparklines with OpenType features alone
 
 ## Try it
 
-The repository includes the compiled [TrueType font](SignalMonoCharts.ttf). Clone the repository and open either HTML file in a browser. No build or Grafana account required.
+Open the [playground](https://signal-mono-nine.vercel.app/#playground) and select **Line**. Enter `-6 -3 0 5 9 x 4 -2`. The line crosses zero and stops at the gap. Select **Copy HTML** to use the result on your site.
+
+**What do I need?** The browser demo needs no installation or account. It loads Ghostty WebAssembly only when you select **Ghostty**. Try `line -6 -3 0 5 9 x 4 -2` there. The terminal runs demo commands in the browser.
+
+For your own HTML, put the [font file](SignalMonoCharts.ttf) beside the page. Signed bars, lines, and sparklines need only that file and an app with OpenType support. For the other charts, **Copy HTML** gives you the special characters that the font needs.
+
+To try the examples offline, clone the repository and open the preview.
 
 ```sh
 git clone https://github.com/cyriltovena/signal-mono.git
@@ -96,7 +104,7 @@ Start at `main` and follow `handle` into `query`. Type `zoom query` to expand th
 
 [Blood](https://blood-lang.org) writes the TrueType tables directly. [The generator](main.blood) builds the outlines and color layers. [The line code](charts.blood) defines a segment for every pair of signed levels. That gives **19 × 19 = 361** possible joins per style.
 
-In a browser, OpenType combines each sign with its digit, then selects the segment that reaches the next sample. In Ghostty, [the encoder](signal.js) selects one character per cell so the terminal cursor stays aligned. The [terminal demo](terminal.js) uses colored text backgrounds for flame graph labels and the font for the bars below them.
+In a browser, OpenType combines each sign with its digit, then selects the segment that reaches the next sample. In Ghostty, [the encoder](signal.js) selects one character per cell so the terminal cursor stays aligned. The [terminal demo](session.js) uses colored text backgrounds for flame graph labels and the font for the bars below them.
 
 <details>
 <summary><strong>Character map and renderer notes</strong></summary>
@@ -161,7 +169,23 @@ CoreText directly and do not capture the Ghostty window.
 
 </details>
 
-## Credits
+### Run the playground locally
+
+Use the compiled font from the repository. Build the static site and serve it on the loopback address.
+
+```sh
+npm ci
+npm test
+npm run build
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+Open [the local playground](http://127.0.0.1:8000/#playground).
+
+## License and credits
+
+The original Signal Mono code and font use the [Apache License 2.0](LICENSE).
+The site includes [third-party license notices](https://signal-mono-nine.vercel.app/licenses.txt) for Ghostty, ghostty-web, IBM Plex Mono, and Manrope.
 
 The single-color icons are simplified outlines of Grafana Labs marks.
 The Grafana, Loki, Tempo, Mimir and Pyroscope sources come from the

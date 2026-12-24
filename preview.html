@@ -81,6 +81,14 @@ h2{font-size:19px;font-weight:550;margin:0}
  .timeline{grid-template-columns:85px 1fr 50px;font-size:12px;gap:4px}
 }
 @media(max-width:540px){.tile{padding:10px;grid-template-columns:42% 58%;font-size:13px}.tile small,small{font-size:11px}.marks div{font-size:10px}.mark{font-size:29px}.row{flex-wrap:wrap}.inline{flex-wrap:wrap}.timeline{margin-top:8px}.frame{font-size:10px}.cost{font-size:12px}.cost small{font-size:11px}.stack{height:31px}}
+.embedded main{padding:0}
+.embedded header,.embedded footer,.embedded nav button:first-child{display:none}
+.embedded nav{margin-top:0;justify-content:space-between;max-width:530px}
+@media(max-width:560px){
+  .embedded nav button{padding:10px 2px;font-size:13px}
+  .embedded .panel{padding:10px}
+  .embedded .frame{padding:0 1px}
+}
 </style>
 <main>
 <header>
@@ -298,7 +306,9 @@ const pages=[charts,logView,queryView,traceView,profileView,alertView]
 function show(i){view.replaceChildren();select(nav,i);pages[i]()}
 const nav=S.pages.map((v,i)=>button(document.querySelector('nav'),'',v,()=>show(i)))
 plot(metric,'spark',drafts[1])
-show(location.hash==='#profiles'?4:0)
+const embedded=new URLSearchParams(location.search).has('embed')
+document.body.classList.toggle('embedded',embedded)
+show(embedded || location.hash==='#profiles'?4:0)
 const state=document.querySelector('#status')
 document.fonts.load('36px Signal').then(f=>{
   if(!f.length)throw Error()

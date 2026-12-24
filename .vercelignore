@@ -1,0 +1,13 @@
+.blood
+.env*
+docs
+dist
+node_modules
+__pycache__
+signal_mono
+SignalMonoBars.ttf
+*.blood
+*.swift
+*.py
+*.zsh
+*.test.js

@@ -10,3 +10,8 @@
 
 /SignalMonoBars.ttf
 __pycache__/
+
+/node_modules/
+/dist/
+.vercel
+.env*

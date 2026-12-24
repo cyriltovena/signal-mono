@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Signal Mono — Charts you can type</title>
+  <meta name="description" content="Try a Grafana-inspired TrueType font that turns signed digits into tiny charts. Edit the samples, copy the HTML, or open Ghostty in your browser.">
+  <meta name="theme-color" content="#101115">
+  <link rel="icon" href="mark.svg">
+  <link rel="preload" href="SignalMonoCharts.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="signal.js"></script>
+  <script defer src="session.js"></script>
+  <script defer src="playground.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></symbol>
+  <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></symbol>
+  <symbol id="icon-shuffle" viewBox="0 0 24 24"><path d="M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></symbol>
+</svg>
+<header><div class="wrap bar">
+  <a class="brand" href="#top"><img alt="" src="mark.svg" width="29" height="29">Signal Mono<span>.</span></a>
+  <nav><a href="#playground">Playground</a><a href="#showcase">Showcase</a><a href="#install">Install</a></nav>
+  <a class="github" href="https://github.com/cyriltovena/signal-mono">GitHub <svg class="external"><use href="#arrow"/></svg></a>
+  <a class="button small" href="SignalMonoCharts.ttf" download><svg><use href="#download"/></svg>Download font</a>
+</div></header>
+<main id="top">
+  <section class="wrap hero">
+    <div class="intro">
+      <div class="kicker"><span class="symbol">&#xe114;</span> Grafana-inspired typeface</div>
+      <h1>Charts you<br>can <em>type.</em></h1>
+      <p>Turn signed digits into tiny charts, right inside your text. One TrueType font, built in Blood.</p>
+      <div class="actions">
+        <a class="button primary" href="#playground">Try the playground <svg><use href="#arrow"/></svg></a>
+        <a class="link" href="#install">How it works</a>
+      </div>
+    </div>
+    <figure>
+      <div class="plot">
+        <div class="scale" aria-hidden="true"><span>+9</span><span>0</span><span>−9</span></div>
+        <div id="art" class="symbol" role="img"></div>
+        <div id="values" aria-hidden="true"></div>
+      </div>
+      <figcaption>
+        <span id="figureNo"></span><strong id="figureName" aria-live="polite"></strong>
+        <button id="prev" aria-label="Previous chart"><svg><use href="#arrow"/></svg></button>
+        <button id="next" aria-label="Next chart"><svg><use href="#arrow"/></svg></button>
+      </figcaption>
+    </figure>
+  </section>
+  <section class="wrap block" id="playground">
+    <div class="heading"><h2>Playground<span>.</span></h2>
+      <div class="switch" aria-label="Playground mode">
+        <button aria-pressed="true" id="browserMode">Aa &nbsp; Font</button>
+        <button aria-pressed="false" id="termMode"><b>&gt;_</b> Ghostty</button>
+      </div>
+    </div>
+    <div class="box" id="editor">
+      <div id="types" aria-label="Chart type"></div>
+      <div class="stage">
+        <div class="tools"><strong id="title"></strong><button id="shuffle"><svg><use href="#icon-shuffle"/></svg>Shuffle</button>
+        <button id="reset"><svg><use href="#icon-reset"/></svg>Reset</button></div>
+        <div id="result"><div id="chart" class="symbol" role="img"></div></div>
+        <div class="editing">
+          <label for="samples" id="hint"></label>
+          <div class="input"><textarea id="samples" rows="1" autocomplete="off" spellcheck="false" autocapitalize="off"></textarea><button id="copyHTML" class="button small"><svg><use href="#copy"/></svg><span>Copy HTML</span></button></div>
+          <div class="notice" role="status" id="status"></div>
+        </div>
+      </div>
+    </div>
+    <div class="box" id="terminal" hidden>
+      <div class="termbar"><strong>Ghostty <b>WASM</b></strong><div id="views"></div></div>
+      <div class="viewport"><div id="mount" aria-live="polite">Loading Ghostty…</div></div>
+      <form id="command"><label for="cmd">&gt;_</label><input id="cmd" placeholder="Type a command" autocomplete="off" spellcheck="false" autocapitalize="off"><button class="button small">Run ↵</button></form>
+      <div id="examples"></div>
+      <small>Local demo commands only. No shell or server connection.</small>
+    </div>
+    <p class="note" id="fontNote">Copy the HTML into a page beside <a href="SignalMonoCharts.ttf" download>SignalMonoCharts.ttf</a>. <a href="example.html">Open the HTML example ↗</a></p>
+  </section>
+  <section class="wrap block" id="showcase">
+    <div class="heading"><h2>In context<span>.</span></h2><a class="link" href="preview.html">Full showcase ↗</a></div>
+    <p class="desc">Explore logs, traces and profiles with local sample data. The demo adds syntax colors and interactive layouts.</p>
+    <iframe title="Interactive Signal Mono examples" src="preview.html?embed#profiles" loading="lazy"></iframe>
+    <div id="marks" aria-label="Product marks"></div>
+  </section>
+  <section id="install" class="wrap block">
+    <h2>One font file<span>.</span></h2>
+    <div class="guide">
+      <div>
+        <p>For bars, lines and sparklines, use <a href="SignalMonoCharts.ttf" download>SignalMonoCharts.ttf</a> in an app with OpenType support. Apply it only to the chart text.</p>
+        <p>Each digit is one sample. A sign belongs to the next digit. Type <code>x</code> to leave a gap. Copy a chart from the example into a text editor to get the digits back.</p>
+        <p>For other charts, the playground selects special characters from the same font. Ghostty needs a character map. The <a href="https://github.com/cyriltovena/signal-mono#ghostty">macOS launcher&nbsp;↗</a> sets it up.</p>
+      </div>
+      <div class="box styles">
+        <div><code>Default</code><span class="symbol">135897420-3-6-4-12542</span></div>
+        <div><code>ss01</code><span class="symbol line">135897420-3-6-4-12542</span></div>
+        <div><code>ss02</code><span class="symbol spark">135897420-3-6-4-12542</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <span>Signal Mono by <a href="https://github.com/cyriltovena">Cyril Tovena</a></span>
+  <a href="licenses.txt">Licenses</a><a href="https://github.com/cyriltovena/signal-mono">Source ↗</a>
+  <small>Apache 2.0 · Independent project. Grafana Labs owns the product marks.</small>
+</footer>
+</body></html>

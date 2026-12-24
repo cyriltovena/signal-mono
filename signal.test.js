@@ -100,3 +100,24 @@ test('Ghostty demo commands and views',()=>{
   for(const text of ['22%','CHECKOUT','TraceQL','480ms','CPU PROFILE','RESOLVED','E119'])
     assert(out.includes(text),text)
 })
+
+test('browser and native sessions share commands and isolate input',()=>{
+  const createSession=require('./session')
+  const demo=createSession(S)
+  demo.submit('gauge 73')
+  assert.match(demo.render(),/73%/)
+  assert.match(createSession(S).render(),/68%/)
+  demo.submit('5')
+  demo.submit('zoom query')
+  assert.equal(demo.page,4)
+  assert.match(demo.render(),/main > handle > query/)
+  demo.submit('2')
+  demo.submit('WARN status=429\x1b]0;title\x07')
+  assert.doesNotMatch(demo.render(),/\x1b\]|\x07/)
+})
+
+test('playground controls have unique IDs, separate from SVG symbols',()=>{
+  const html=require('node:fs').readFileSync(require.resolve('./web/index.html'),'utf8')
+  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1])
+  assert.equal(new Set(ids).size,ids.length)
+})

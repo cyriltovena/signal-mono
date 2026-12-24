@@ -225,14 +225,17 @@ priv fn palette() -> std.bytes.Bytes {
 }
 
 priv fn names() -> std.bytes.Bytes {
-    let b = table([0, 6, 78])
+    let b = table([0, 8, 102])
     let text = std.bytes.Bytes.new()
-    let id: i32 = 1
+    let ids = [1i32, 2, 3, 4, 5, 6, 13, 14]
+    let index: u64 = 0
     for name in ["Signal Mono Charts", "Regular", "SignalMonoCharts-Regular-1.1",
-                 "Signal Mono Charts Regular", "Version 1.100", "SignalMonoCharts-Regular"] {
-        words(mut b, [3, 1, 0x409, id, 2 * name.len().to_i32(), text.len().to_i32()])
+                 "Signal Mono Charts Regular", "Version 1.100", "SignalMonoCharts-Regular",
+                 "Apache License, Version 2.0. Product marks belong to Grafana Labs.",
+                 "https://www.apache.org/licenses/LICENSE-2.0"] {
+        words(mut b, [3, 1, 0x409, ids[index], 2 * name.len().to_i32(), text.len().to_i32()])
         for c in name.chars() { text.push_u16_be(c.to_u16()) }
-        id += 1
+        index += 1
     }
     b.push_bytes(text)
     b

@@ -39,6 +39,8 @@ def verify_orientation():
 
 def verify():
     verify_orientation()
+    assert tt["name"].getDebugName(13).startswith("Apache License, Version 2.0")
+    assert tt["name"].getDebugName(14) == "https://www.apache.org/licenses/LICENSE-2.0"
     bmp, full = tt["cmap"].tables
     assert (bmp.format, full.format) == (4, 12)
     assert bmp.cmap.items() <= full.cmap.items()
