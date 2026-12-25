@@ -12,7 +12,7 @@
 
 **Signal Mono** turns signed digits into tiny charts that sit on a line of text. Select a sparkline, copy it into a text editor, and you get the original numbers.
 
-The font handles bars, lines, and filled sparklines with OpenType features alone. The interactive examples use JavaScript for input, syntax colors, and layouts such as trace waterfalls and CPU flame graphs. All examples use local sample data.
+The font generator is written with [Blood](https://blood-lang.org/). The font handles bars, lines, and filled sparklines with OpenType features alone. The interactive examples use JavaScript for input, syntax colors, and layouts such as trace waterfalls and CPU flame graphs. All examples use local sample data.
 
 ## Try it
 
