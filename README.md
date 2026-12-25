@@ -137,7 +137,7 @@ of the chart, including negative values. A gap interrupts the chart.
 
 ## Build from source
 
-The generator uses the Blood standard library. The project was tested with Blood 0.0.20, Node.js 23, and Ghostty 1.4 on Apple Silicon.
+The generator uses the Blood 0.0.23 standard library. The project was tested with Node.js 23 and Ghostty 1.4 on Apple Silicon.
 
 ```sh
 blood check
